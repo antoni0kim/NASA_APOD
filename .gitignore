@@ -1,0 +1,16 @@
+# Secrets
+.env
+
+# Serilog output
+logs/
+
+# .NET build output
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Playwright artifacts
+playwright-report/
+test-results/

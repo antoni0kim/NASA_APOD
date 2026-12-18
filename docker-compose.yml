@@ -1,0 +1,58 @@
+name: nasa-apod
+
+# Shared settings for the three API backends
+x-backend: &backend
+    build:
+        context: ./backend/ApodApi
+    image: nasa-apod-api:latest
+    env_file:
+        - path: .env          # NASA_API_KEY (never committed)
+          required: false
+    volumes:
+        - ./logs:/app/logs    # Serilog text files: logs/apod-backendN-YYYYMMDD.txt
+    networks:
+        - apod
+    restart: unless-stopped
+    healthcheck:
+        test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/health"]
+        interval: 15s
+        timeout: 5s
+        retries: 3
+        start_period: 10s
+
+services:
+    backend1:
+        <<: *backend
+        environment:
+            INSTANCE_NAME: backend1
+
+    backend2:
+        <<: *backend
+        environment:
+            INSTANCE_NAME: backend2
+
+    backend3:
+        <<: *backend
+        environment:
+            INSTANCE_NAME: backend3
+
+    nginx:
+        build:
+            context: .
+            dockerfile: nginx/Dockerfile
+        image: nasa-apod-web:latest
+        ports:
+            - "${WEB_PORT:-8080}:80"
+        depends_on:
+            backend1:
+                condition: service_healthy
+            backend2:
+                condition: service_healthy
+            backend3:
+                condition: service_healthy
+        networks:
+            - apod
+        restart: unless-stopped
+
+networks:
+    apod:

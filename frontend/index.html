@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Astronomy Picture of the Day</title>
+    <meta name="description" content="Browse NASA's Astronomy Picture of the Day archive.">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔭</text></svg>">
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body {
+            background-color: #05060f;
+            background-image:
+                radial-gradient(1px 1px at 20% 30%, rgba(255, 255, 255, .6), transparent),
+                radial-gradient(1px 1px at 70% 80%, rgba(255, 255, 255, .5), transparent),
+                radial-gradient(1.5px 1.5px at 40% 70%, rgba(255, 255, 255, .4), transparent),
+                radial-gradient(1px 1px at 90% 20%, rgba(255, 255, 255, .5), transparent),
+                radial-gradient(ellipse at top, rgba(79, 70, 229, .18), transparent 60%);
+            background-size: 400px 400px, 300px 300px, 500px 500px, 350px 350px, 100% 100%;
+            background-attachment: fixed;
+        }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(1); cursor: pointer; }
+    </style>
+</head>
+<body class="min-h-full font-sans text-slate-200 antialiased">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 border-b border-white/10 bg-slate-950/80 backdrop-blur">
+        <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <a href="/" class="flex items-center gap-3">
+                <span class="text-3xl" aria-hidden="true">🔭</span>
+                <span>
+                    <span class="block text-lg font-semibold tracking-tight text-white sm:text-xl">Astronomy Picture of the Day</span>
+                    <span id="range-label" class="block text-xs text-slate-400" data-testid="range-label">Discover the cosmos, one day at a time</span>
+                </span>
+            </a>
+            <label class="flex items-center gap-3 text-sm text-slate-300">
+                <span class="whitespace-nowrap">Jump to a date</span>
+                <input id="date-picker" data-testid="date-picker" type="date"
+                       class="rounded-lg border border-white/15 bg-slate-900 px-3 py-2 text-slate-100 shadow-inner outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/40">
+            </label>
+        </div>
+    </header>
+
+    <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+
+        <!-- Error -->
+        <div id="error" data-testid="error-message" hidden
+             class="mx-auto mb-8 max-w-xl rounded-2xl border border-rose-500/30 bg-rose-950/40 p-6 text-center">
+            <p class="text-3xl" aria-hidden="true">🛰️</p>
+            <p id="error-text" class="mt-2 font-medium text-rose-200"></p>
+            <button id="retry-button" data-testid="retry-button" type="button"
+                    class="mt-4 rounded-lg bg-rose-500/20 px-4 py-2 text-sm font-medium text-rose-100 ring-1 ring-rose-400/40 transition hover:bg-rose-500/30">
+                Try again
+            </button>
+        </div>
+
+        <!-- Loading skeleton -->
+        <div id="loading" data-testid="loading" hidden class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading pictures">
+        </div>
+
+        <!-- Grid of cards -->
+        <section id="grid" data-testid="apod-grid" aria-live="polite"
+                 class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"></section>
+
+        <p id="empty" hidden class="py-16 text-center text-slate-400">No pictures were published in this period.</p>
+
+        <!-- Continuous scroll -->
+        <div id="sentinel" data-testid="scroll-sentinel" class="h-10" aria-hidden="true"></div>
+        <p id="month-end" data-testid="month-end" hidden class="py-6 text-center text-sm text-slate-400">
+            ✨ You've reached the end of this month. Choose a page below to keep exploring.
+        </p>
+
+        <!-- Pagination -->
+        <nav id="pagination" data-testid="pagination" hidden aria-label="Pagination"
+             class="mt-6 flex flex-wrap items-center justify-center gap-2 pb-6">
+        </nav>
+    </main>
+
+    <footer class="border-t border-white/10 py-6 text-center text-xs text-slate-500">
+        Images and text from <a class="underline hover:text-slate-300" href="https://apod.nasa.gov/" target="_blank" rel="noopener">NASA's Astronomy Picture of the Day</a>.
+    </footer>
+
+    <!-- Card template -->
+    <template id="card-template">
+        <article data-testid="apod-card"
+                 class="group flex flex-col overflow-hidden rounded-2xl bg-slate-900/70 shadow-xl shadow-black/40 ring-1 ring-white/10 transition hover:-translate-y-1 hover:ring-indigo-400/50">
+            <button type="button" class="card-media relative block aspect-[4/3] w-full overflow-hidden bg-slate-800" aria-label="View picture">
+                <img data-testid="card-image" loading="lazy" alt=""
+                     class="h-full w-full object-cover transition duration-500 group-hover:scale-105">
+                <span data-testid="card-video-badge" hidden
+                      class="absolute left-3 top-3 rounded-full bg-black/70 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/20">▶ Video</span>
+            </button>
+            <div class="flex flex-1 flex-col gap-2 p-5">
+                <time data-testid="card-date" class="text-xs font-semibold uppercase tracking-wider text-indigo-300"></time>
+                <h2 data-testid="card-title" class="text-lg font-semibold leading-snug text-white"></h2>
+                <p data-testid="card-credit" class="text-xs text-slate-400"></p>
+                <p data-testid="card-description" class="line-clamp-4 text-sm leading-relaxed text-slate-300"></p>
+                <button data-testid="card-read-more" type="button"
+                        class="mt-auto self-start pt-2 text-sm font-medium text-indigo-300 transition hover:text-indigo-200">
+                    Read more →
+                </button>
+            </div>
+        </article>
+    </template>
+
+    <!-- Detail modal -->
+    <div id="modal" data-testid="apod-modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title"
+         class="fixed inset-0 z-50 overflow-y-auto bg-black/80 p-4 backdrop-blur-sm sm:p-8">
+        <div class="relative mx-auto max-w-4xl overflow-hidden rounded-2xl bg-slate-900 shadow-2xl ring-1 ring-white/10">
+            <button id="modal-close" data-testid="modal-close" type="button" aria-label="Close"
+                    class="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 text-lg text-white ring-1 ring-white/20 transition hover:bg-black/80">✕</button>
+
+            <div id="modal-loading" hidden class="flex h-72 items-center justify-center">
+                <div class="h-10 w-10 animate-spin rounded-full border-2 border-indigo-400 border-t-transparent"></div>
+            </div>
+
+            <div id="modal-error" data-testid="modal-error" hidden class="p-10 text-center">
+                <p class="text-3xl" aria-hidden="true">🌌</p>
+                <p id="modal-error-text" class="mt-3 text-rose-200"></p>
+            </div>
+
+            <div id="modal-content" hidden>
+                <div id="modal-media" class="bg-black"></div>
+                <div class="space-y-3 p-6 sm:p-8">
+                    <time id="modal-date" data-testid="modal-date" class="text-xs font-semibold uppercase tracking-wider text-indigo-300"></time>
+                    <h2 id="modal-title" data-testid="modal-title" class="text-2xl font-semibold text-white"></h2>
+                    <p id="modal-credit" data-testid="modal-credit" class="text-sm text-slate-400"></p>
+                    <p id="modal-explanation" data-testid="modal-explanation" class="whitespace-pre-line leading-relaxed text-slate-300"></p>
+                    <div class="flex flex-wrap gap-x-6 gap-y-2 pt-1">
+                        <a id="modal-hd-link" hidden target="_blank" rel="noopener"
+                           class="text-sm font-medium text-indigo-300 hover:text-indigo-200">Open full-resolution image ↗</a>
+                        <a id="modal-permalink" data-testid="modal-permalink" hidden target="_blank" rel="noopener"
+                           class="text-sm font-medium text-indigo-300 hover:text-indigo-200">View on science.nasa.gov ↗</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

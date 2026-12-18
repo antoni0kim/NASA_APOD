@@ -1,0 +1,4 @@
+# Root context is only used by nginx/Dockerfile: send just the frontend and nginx config
+*
+!frontend/
+!nginx/
